@@ -311,7 +311,7 @@ class _ViewerScreenState extends ConsumerState<ViewerScreen> {
             _pdfError = 'Error rendering PDF: $error';
           });
         },
-      );
+      ).animate().fadeIn(duration: 350.ms);
     }
 
     return const SizedBox();
@@ -432,7 +432,7 @@ class _ViewerScreenState extends ConsumerState<ViewerScreen> {
             ),
           ),
         ),
-      );
+      ).animate().fadeIn(duration: 350.ms).slideY(begin: 0.08, curve: Curves.easeOutQuad);
     }
 
     return const SizedBox();

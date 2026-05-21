@@ -76,6 +76,27 @@ class AppTheme {
     return isDark ? textSecondary : textSecondaryLight;
   }
 
+  static BoxDecoration getGlassDecoration(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return BoxDecoration(
+      color: isDark 
+          ? spaceMedium.withOpacity(0.65) 
+          : lightSurface.withOpacity(0.75),
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(
+        color: getBorderColor(context).withOpacity(0.4),
+        width: 1.2,
+      ),
+      boxShadow: [
+        BoxShadow(
+          color: Colors.black.withOpacity(isDark ? 0.15 : 0.03),
+          blurRadius: 20,
+          offset: const Offset(0, 8),
+        ),
+      ],
+    );
+  }
+
   // --- Dark Theme Definition ---
   static ThemeData get darkTheme {
     return ThemeData(

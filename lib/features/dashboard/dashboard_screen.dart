@@ -569,7 +569,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.folder_open_rounded, size: 80, color: AppTheme.getTextSecondary(context).withOpacity(0.3)),
+          Icon(Icons.folder_open_rounded, size: 80, color: AppTheme.getTextSecondary(context).withOpacity(0.3))
+              .animate(onPlay: (controller) => controller.repeat(reverse: true))
+              .slideY(begin: 0, end: -0.15, duration: 1.5.seconds, curve: Curves.easeInOut),
           const SizedBox(height: 16),
           Text(
             'This folder is empty',
@@ -598,16 +600,16 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       itemBuilder: (context, index) {
         if (index < folders.length) {
           final folder = folders[index];
-          return _buildFolderGridItem(folder, notifier);
+          return _buildFolderGridItem(folder, notifier, index);
         } else {
           final file = files[index - folders.length];
-          return _buildFileGridItem(file);
+          return _buildFileGridItem(file, index);
         }
       },
     );
   }
 
-  Widget _buildFolderGridItem(TgFolder folder, DashboardNotifier notifier) {
+  Widget _buildFolderGridItem(TgFolder folder, DashboardNotifier notifier, int index) {
     return Card(
       child: InkWell(
         onTap: () => notifier.changePath(folder.path),
@@ -634,10 +636,12 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           ),
         ),
       ),
-    );
+    ).animate(delay: (30 * index).ms)
+     .fadeIn(duration: 200.ms)
+     .slideY(begin: 0.08, curve: Curves.easeOutQuad);
   }
 
-  Widget _buildFileGridItem(TgFile file) {
+  Widget _buildFileGridItem(TgFile file, int index) {
     IconData icon = Icons.insert_drive_file_rounded;
     Color iconColor = AppTheme.getTextSecondary(context);
 
@@ -771,7 +775,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           ),
         ],
       ),
-    );
+    ).animate(delay: (30 * index).ms)
+     .fadeIn(duration: 200.ms)
+     .slideY(begin: 0.08, curve: Curves.easeOutQuad);
   }
 
   Widget _buildListView(List<TgFolder> folders, List<TgFile> files, DashboardNotifier notifier) {
@@ -791,7 +797,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               ),
               onTap: () => notifier.changePath(folder.path),
             ),
-          );
+          ).animate(delay: (25 * index).ms)
+           .fadeIn(duration: 180.ms)
+           .slideX(begin: 0.05, curve: Curves.easeOutQuad);
         } else {
           final file = files[index - folders.length];
           return Card(
@@ -882,7 +890,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 ],
               ),
             ),
-          );
+          ).animate(delay: (25 * index).ms)
+           .fadeIn(duration: 180.ms)
+           .slideX(begin: 0.05, curve: Curves.easeOutQuad);
         }
       },
     );

@@ -1,3 +1,4 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -19,6 +20,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _pinController = TextEditingController();
 
   String _enteredPin = "";
+  int _shakeTrigger = 0;
 
   @override
   void dispose() {
@@ -48,6 +50,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           if (!success) {
             setState(() {
               _enteredPin = ""; // Reset on incorrect PIN
+              _shakeTrigger++;
             });
           }
         });
@@ -89,8 +92,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 shape: BoxShape.circle,
                 color: AppTheme.accentIndigo.withOpacity(isDark ? 0.15 : 0.08),
               ),
-            ),
-          ).animate().fadeIn(duration: 1200.ms),
+            ).animate(onPlay: (controller) => controller.repeat(reverse: true))
+             .scaleXY(begin: 0.9, end: 1.1, duration: 6.seconds, curve: Curves.easeInOut)
+             .fadeIn(duration: 1200.ms),
+          ),
 
           // Ambient glowing orb in bottom-right
           Positioned(
@@ -103,8 +108,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 shape: BoxShape.circle,
                 color: AppTheme.accentPurple.withOpacity(isDark ? 0.12 : 0.06),
               ),
-            ),
-          ).animate().fadeIn(duration: 1500.ms),
+            ).animate(onPlay: (controller) => controller.repeat(reverse: true))
+             .scaleXY(begin: 0.85, end: 1.05, duration: 8.seconds, curve: Curves.easeInOut)
+             .fadeIn(duration: 1500.ms),
+          ),
 
           // Theme Toggle Button
           Positioned(
@@ -174,23 +181,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     const SizedBox(height: 32),
 
                     // Main Card (Conditional content)
-                    Container(
-                      padding: const EdgeInsets.all(24),
-                      decoration: BoxDecoration(
-                        color: AppTheme.getSurfaceColor(context).withOpacity(isDark ? 0.6 : 0.9),
-                        borderRadius: BorderRadius.circular(24),
-                        border: Border.all(color: AppTheme.getBorderColor(context).withOpacity(0.8)),
-                        boxShadow: isDark
-                            ? []
-                            : [
-                                BoxShadow(
-                                  color: Colors.black.withOpacity(0.04),
-                                  blurRadius: 16,
-                                  offset: const Offset(0, 4),
-                                )
-                              ],
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(24),
+                      child: BackdropFilter(
+                        filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+                        child: Container(
+                          padding: const EdgeInsets.all(24),
+                          decoration: AppTheme.getGlassDecoration(context),
+                          child: _buildCardContent(authState),
+                        ),
                       ),
-                      child: _buildCardContent(authState),
                     ).animate().fadeIn(delay: 400.ms).slideY(begin: 0.1, duration: 500.ms, curve: Curves.easeOutQuad),
                   ],
                 ),
@@ -238,7 +238,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             style: TextStyle(color: AppTheme.getTextSecondary(context), fontSize: 13),
           ),
           const SizedBox(height: 24),
-
           // Dots Display
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -256,10 +255,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     width: 2,
                   ),
                 ),
+              ).animate(target: active ? 1.0 : 0.0).scale(
+                begin: const Offset(1, 1),
+                end: const Offset(1.25, 1.25),
+                duration: 150.ms,
+                curve: Curves.easeOutBack,
               );
             }),
-          ),
-
+          ).animate(key: ValueKey(_shakeTrigger))
+           .shake(hz: 8, curve: Curves.easeInOut, duration: 400.ms, offset: const Offset(6, 0)),
           if (state.errorMessage != null) ...[
             const SizedBox(height: 16),
             Text(
@@ -463,7 +467,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               ),
             ),
           ),
-        );
+        ).animate(delay: (20 * index).ms).fadeIn(duration: 200.ms).scale(
+              begin: const Offset(0.85, 0.85),
+              end: const Offset(1, 1),
+              curve: Curves.easeOutBack,
+            );
       },
     );
   }
