@@ -7,6 +7,7 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:flutter_pdfview/flutter_pdfview.dart';
+import 'package:file_picker/file_picker.dart';
 import '../dashboard/dashboard_provider.dart';
 import '../../core/providers.dart';
 import '../../core/theme/app_theme.dart';
@@ -168,6 +169,83 @@ class _ViewerScreenState extends ConsumerState<ViewerScreen> {
     }
   }
 
+  Future<void> _downloadFile(TgFile file) async {
+    bool isDialogOpen = false;
+    BuildContext? dialogContext;
+    try {
+      String? savePath;
+      if (Platform.isAndroid || Platform.isIOS) {
+        final dirPath = await FilePicker.platform.getDirectoryPath(
+          dialogTitle: 'Select folder to save ${file.name}',
+        );
+        if (dirPath != null) {
+          savePath = dirPath.endsWith('/') || dirPath.endsWith('\\')
+              ? '$dirPath${file.name}'
+              : '$dirPath/${file.name}';
+        }
+      } else {
+        savePath = await FilePicker.platform.saveFile(
+          dialogTitle: 'Save ${file.name}',
+          fileName: file.name,
+        );
+      }
+
+      if (savePath != null) {
+        // Show download progress dialog
+        isDialogOpen = true;
+        showDialog(
+          context: context,
+          barrierDismissible: false,
+          builder: (ctx) {
+            dialogContext = ctx;
+            return Consumer(
+              builder: (context, ref, child) {
+                return AlertDialog(
+                  backgroundColor: AppTheme.getSurfaceColor(context),
+                  title: Text(
+                    'Downloading File',
+                    style: TextStyle(color: AppTheme.getTextPrimary(context)),
+                  ),
+                  content: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Saving to: ${savePath!.split(Platform.isWindows ? '\\' : '/').last}',
+                        style: TextStyle(color: AppTheme.getTextSecondary(context)),
+                      ),
+                      const SizedBox(height: 16),
+                      const LinearProgressIndicator(color: AppTheme.accentTeal),
+                    ],
+                  ),
+                );
+              },
+            );
+          },
+        );
+
+        await ref.read(dashboardProvider.notifier).downloadFile(file, savePath);
+        
+        if (mounted && isDialogOpen && dialogContext != null && dialogContext!.mounted) {
+          Navigator.pop(dialogContext!); // Close progress dialog safely
+          isDialogOpen = false;
+        }
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('File downloaded successfully!')),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        if (isDialogOpen && dialogContext != null && dialogContext!.mounted) {
+          Navigator.pop(dialogContext!); // Close dialog if open safely
+          isDialogOpen = false;
+        }
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Download failed: $e')),
+        );
+      }
+    }
+  }
+
   @override
   void dispose() {
     _videoController?.dispose();
@@ -250,7 +328,7 @@ class _ViewerScreenState extends ConsumerState<ViewerScreen> {
           ElevatedButton.icon(
             icon: const Icon(Icons.download),
             label: const Text('Download File'),
-            onPressed: () {},
+            onPressed: () => _downloadFile(file),
           ),
         ],
       );
@@ -451,7 +529,12 @@ class _ViewerScreenState extends ConsumerState<ViewerScreen> {
           return const Text('Failed to load image preview', style: TextStyle(color: Colors.white));
         },
       ),
-    ).animate().fadeIn(duration: 300.ms);
+    ).animate().fadeIn(duration: 300.ms).scale(
+          begin: const Offset(1.05, 1.05),
+          end: const Offset(1.0, 1.0),
+          duration: 3.seconds,
+          curve: Curves.easeOutCubic,
+        );
   }
 
   Widget _buildVideoPlayer() {
@@ -627,7 +710,12 @@ class _ViewerScreenState extends ConsumerState<ViewerScreen> {
             style: const TextStyle(color: AppTheme.textSecondary, fontSize: 13),
           ),
 
-          const SizedBox(height: 32),
+          const SizedBox(height: 24),
+
+          // Equalizer Visualizer Spectrum
+          AudioEqualizer(isPlaying: active),
+
+          const SizedBox(height: 24),
 
           // Slider
           SliderTheme(
@@ -728,5 +816,69 @@ class _ViewerScreenState extends ConsumerState<ViewerScreen> {
     final minutes = d.inMinutes.toString().padLeft(2, '0');
     final seconds = (d.inSeconds % 60).toString().padLeft(2, '0');
     return '$minutes:$seconds';
+  }
+}
+
+class AudioEqualizer extends StatelessWidget {
+  final bool isPlaying;
+  const AudioEqualizer({Key? key, required this.isPlaying}) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    final barCount = 18;
+    return SizedBox(
+      height: 48,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: List.generate(barCount, (index) {
+          // Curated neon gradient colors for the equalizer
+          final color = HSVColor.fromAHSV(
+            1.0, 
+            (200.0 + (index * 8.0)) % 360.0, // Teal to Purple spectrum
+            0.8, 
+            0.95
+          ).toColor();
+
+          final minHeight = 4.0;
+          final maxHeight = 36.0;
+
+          // We'll generate random target animation parameters per bar
+          final randomDuration = (400 + (index * 45) % 300).ms;
+
+          return Container(
+            margin: const EdgeInsets.symmetric(horizontal: 2),
+            width: 4,
+            height: maxHeight,
+            decoration: BoxDecoration(
+              color: color,
+              borderRadius: BorderRadius.circular(2),
+              boxShadow: [
+                BoxShadow(
+                  color: color.withOpacity(0.4),
+                  blurRadius: 4,
+                  spreadRadius: 1,
+                ),
+              ],
+            ),
+          ).animate(
+            target: isPlaying ? 1.0 : 0.0,
+            onPlay: (controller) => controller.repeat(reverse: true),
+          ).custom(
+            begin: minHeight / maxHeight,
+            end: (minHeight + (index * 7) % (maxHeight - minHeight)) / maxHeight,
+            duration: randomDuration,
+            curve: Curves.easeInOut,
+            builder: (context, val, child) {
+              return SizedBox(
+                width: 4,
+                height: maxHeight * val,
+                child: child,
+              );
+            },
+          );
+        }),
+      ),
+    );
   }
 }

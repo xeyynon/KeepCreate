@@ -47,6 +47,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       });
       if (_enteredPin.length == 4) {
         ref.read(authStateProvider.notifier).verifyPin(_enteredPin).then((success) {
+          if (!mounted) return;
           if (!success) {
             setState(() {
               _enteredPin = ""; // Reset on incorrect PIN
@@ -437,29 +438,32 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       itemBuilder: (context, index) {
         if (index == 9) {
           // Clear text button or blank
-          return TextButton(
-            onPressed: () => setState(() => _enteredPin = ""),
-            child: const Text('Clear', style: TextStyle(color: Colors.redAccent)),
+          return SpringTap(
+            onTap: () => setState(() => _enteredPin = ""),
+            child: const Center(
+              child: Text('Clear', style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold)),
+            ),
           );
         }
         if (index == 11) {
           // Backspace icon
-          return IconButton(
-            onPressed: _onBackspace,
-            icon: Icon(Icons.backspace_outlined, color: AppTheme.getTextPrimary(context)),
+          return SpringTap(
+            onTap: _onBackspace,
+            child: Center(
+              child: Icon(Icons.backspace_outlined, color: AppTheme.getTextPrimary(context)),
+            ),
           );
         }
 
         final number = index == 10 ? "0" : (index + 1).toString();
-        return Container(
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: AppTheme.getSurfaceColor(context).withOpacity(0.4),
-            border: Border.all(color: AppTheme.getBorderColor(context).withOpacity(0.5)),
-          ),
-          child: InkWell(
-            onTap: () => _onKeyPress(number),
-            customBorder: const CircleBorder(),
+        return SpringTap(
+          onTap: () => _onKeyPress(number),
+          child: Container(
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: AppTheme.getSurfaceColor(context).withOpacity(0.4),
+              border: Border.all(color: AppTheme.getBorderColor(context).withOpacity(0.5)),
+            ),
             child: Center(
               child: Text(
                 number,

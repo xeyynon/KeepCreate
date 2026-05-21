@@ -76,7 +76,8 @@ class TgFile {
   bool get isText => [
         'txt', 'md', 'json', 'csv', 'xml', 'html', 'css', 'js', 'ts', 'dart',
         'py', 'java', 'c', 'cpp', 'h', 'hpp', 'cs', 'sh', 'bat', 'yaml', 'yml',
-        'ini', 'conf', 'properties', 'gradle', 'sql', 'php'
+        'ini', 'conf', 'properties', 'gradle', 'sql', 'php', 'log', 'env',
+        'toml', 'lock', 'jsonld', 'rst', 'cmd', 'bash'
       ].contains(extension) || mimeType.startsWith('text/');
 
   // Format file size helper

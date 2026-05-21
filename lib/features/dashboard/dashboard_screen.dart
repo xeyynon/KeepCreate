@@ -91,6 +91,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
   Future<void> _downloadFile(TgFile file) async {
     bool isDialogOpen = false;
+    BuildContext? dialogContext;
     try {
       String? savePath;
       if (Platform.isAndroid || Platform.isIOS) {
@@ -115,7 +116,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         showDialog(
           context: context,
           barrierDismissible: false,
-          builder: (context) {
+          builder: (ctx) {
+            dialogContext = ctx;
             return Consumer(
               builder: (context, ref, child) {
                 return AlertDialog(
@@ -143,8 +145,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
         await ref.read(dashboardProvider.notifier).downloadFile(file, savePath);
         
-        if (mounted && isDialogOpen) {
-          Navigator.pop(context); // Close progress dialog
+        if (mounted && isDialogOpen && dialogContext != null && dialogContext!.mounted) {
+          Navigator.pop(dialogContext!); // Close progress dialog safely
           isDialogOpen = false;
         }
         ScaffoldMessenger.of(context).showSnackBar(
@@ -153,8 +155,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       }
     } catch (e) {
       if (mounted) {
-        if (isDialogOpen) {
-          Navigator.pop(context); // Close dialog if open
+        if (isDialogOpen && dialogContext != null && dialogContext!.mounted) {
+          Navigator.pop(dialogContext!); // Close dialog if open safely
           isDialogOpen = false;
         }
         ScaffoldMessenger.of(context).showSnackBar(
@@ -315,7 +317,13 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             onPressed: () => ref.read(themeProvider.notifier).toggleTheme(),
           ),
           IconButton(
-            icon: Icon(Icons.refresh, color: AppTheme.getTextPrimary(context)),
+            icon: Icon(
+              Icons.refresh,
+              color: AppTheme.getTextPrimary(context),
+            ).animate(
+              target: state.isLoading ? 1.0 : 0.0,
+              onPlay: (controller) => controller.repeat(),
+            ).rotate(duration: 1.seconds),
             onPressed: () => notifier.fetchFiles(),
           ),
           IconButton(
@@ -610,10 +618,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   }
 
   Widget _buildFolderGridItem(TgFolder folder, DashboardNotifier notifier, int index) {
-    return Card(
-      child: InkWell(
-        onTap: () => notifier.changePath(folder.path),
-        borderRadius: BorderRadius.circular(16),
+    return SpringTap(
+      onTap: () => notifier.changePath(folder.path),
+      child: Card(
         child: Padding(
           padding: const EdgeInsets.all(16.0),
           child: Column(
@@ -665,7 +672,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     return Card(
       child: Stack(
         children: [
-          InkWell(
+          SpringTap(
             onTap: () {
               if (file.isImage || file.isVideo || file.isAudio || file.isPdf || file.isText) {
                 context.push('/viewer/${file.id}');
@@ -681,7 +688,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 );
               }
             },
-            borderRadius: BorderRadius.circular(16),
             child: Padding(
               padding: const EdgeInsets.all(14.0),
               child: Column(
@@ -787,15 +793,17 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       itemBuilder: (context, index) {
         if (index < folders.length) {
           final folder = folders[index];
-          return Card(
-            margin: const EdgeInsets.only(bottom: 8),
-            child: ListTile(
-              leading: const Icon(Icons.folder_rounded, color: Colors.amber, size: 28),
-              title: Text(
-                folder.name,
-                style: TextStyle(fontWeight: FontWeight.bold, color: AppTheme.getTextPrimary(context)),
+          return SpringTap(
+            onTap: () => notifier.changePath(folder.path),
+            child: Card(
+              margin: const EdgeInsets.only(bottom: 8),
+              child: ListTile(
+                leading: const Icon(Icons.folder_rounded, color: Colors.amber, size: 28),
+                title: Text(
+                  folder.name,
+                  style: TextStyle(fontWeight: FontWeight.bold, color: AppTheme.getTextPrimary(context)),
+                ),
               ),
-              onTap: () => notifier.changePath(folder.path),
             ),
           ).animate(delay: (25 * index).ms)
            .fadeIn(duration: 180.ms)
@@ -804,91 +812,113 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           final file = files[index - folders.length];
           return Card(
             margin: const EdgeInsets.only(bottom: 8),
-            child: ListTile(
-              onTap: () {
-                if (file.isImage || file.isVideo || file.isAudio || file.isPdf || file.isText) {
-                  context.push('/viewer/${file.id}');
-                } else {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('Preview not supported for ${file.name}. Use the menu to download.'),
-                      action: SnackBarAction(
-                        label: 'Download',
-                        onPressed: () => _downloadFile(file),
+            child: Row(
+              children: [
+                Expanded(
+                  child: SpringTap(
+                    onTap: () {
+                      if (file.isImage || file.isVideo || file.isAudio || file.isPdf || file.isText) {
+                        context.push('/viewer/${file.id}');
+                      } else {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text('Preview not supported for ${file.name}. Use the menu to download.'),
+                            action: SnackBarAction(
+                              label: 'Download',
+                              onPressed: () => _downloadFile(file),
+                            ),
+                          ),
+                        );
+                      }
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.all(12.0),
+                      child: Row(
+                        children: [
+                          Icon(
+                            file.isImage
+                                ? Icons.image_rounded
+                                : file.isVideo
+                                    ? Icons.video_collection_rounded
+                                    : file.isAudio
+                                        ? Icons.music_note_rounded
+                                        : file.isPdf
+                                            ? Icons.picture_as_pdf_rounded
+                                            : file.isText
+                                                ? Icons.description_rounded
+                                                : Icons.insert_drive_file_rounded,
+                            color: file.isImage
+                                ? AppTheme.accentTeal
+                                : file.isVideo
+                                    ? AppTheme.accentPurple
+                                    : file.isAudio
+                                        ? Colors.pinkAccent
+                                        : file.isPdf
+                                            ? Colors.redAccent
+                                            : file.isText
+                                                ? Colors.blueAccent
+                                                : AppTheme.getTextSecondary(context),
+                            size: 28,
+                          ),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  file.name,
+                                  style: TextStyle(fontWeight: FontWeight.w600, color: AppTheme.getTextPrimary(context)),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  '${file.formattedSize} • ${file.uploadedAt.toString().substring(0, 16)}',
+                                  style: TextStyle(color: AppTheme.getTextSecondary(context), fontSize: 11),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                  );
-                }
-              },
-              leading: Icon(
-                file.isImage
-                    ? Icons.image_rounded
-                    : file.isVideo
-                        ? Icons.video_collection_rounded
-                        : file.isAudio
-                            ? Icons.music_note_rounded
-                            : file.isPdf
-                                ? Icons.picture_as_pdf_rounded
-                                : file.isText
-                                    ? Icons.description_rounded
-                                    : Icons.insert_drive_file_rounded,
-                color: file.isImage
-                    ? AppTheme.accentTeal
-                    : file.isVideo
-                        ? AppTheme.accentPurple
-                        : file.isAudio
-                            ? Colors.pinkAccent
-                            : file.isPdf
-                                ? Colors.redAccent
-                                : file.isText
-                                    ? Colors.blueAccent
-                                    : AppTheme.getTextSecondary(context),
-                size: 28,
-              ),
-              title: Text(
-                file.name,
-                style: TextStyle(fontWeight: FontWeight.w600, color: AppTheme.getTextPrimary(context)),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              subtitle: Text(
-                '${file.formattedSize} • ${file.uploadedAt.toString().substring(0, 16)}',
-                style: TextStyle(color: AppTheme.getTextSecondary(context), fontSize: 11),
-              ),
-              trailing: PopupMenuButton<String>(
-                color: AppTheme.getSurfaceColor(context),
-                icon: Icon(Icons.more_vert_rounded, color: AppTheme.getTextSecondary(context)),
-                onSelected: (action) {
-                  if (action == 'play') {
-                    context.push('/viewer/${file.id}');
-                  } else if (action == 'download') {
-                    _downloadFile(file);
-                  } else if (action == 'link') {
-                    _copyStreamLink(file);
-                  } else if (action == 'delete') {
-                    ref.read(dashboardProvider.notifier).deleteFile(file);
-                  }
-                },
-                itemBuilder: (context) => [
-                  if (file.isImage || file.isVideo || file.isAudio || file.isPdf || file.isText)
+                  ),
+                ),
+                PopupMenuButton<String>(
+                  color: AppTheme.getSurfaceColor(context),
+                  icon: Icon(Icons.more_vert_rounded, color: AppTheme.getTextSecondary(context)),
+                  onSelected: (action) {
+                    if (action == 'play') {
+                      context.push('/viewer/${file.id}');
+                    } else if (action == 'download') {
+                      _downloadFile(file);
+                    } else if (action == 'link') {
+                      _copyStreamLink(file);
+                    } else if (action == 'delete') {
+                      ref.read(dashboardProvider.notifier).deleteFile(file);
+                    }
+                  },
+                  itemBuilder: (context) => [
+                    if (file.isImage || file.isVideo || file.isAudio || file.isPdf || file.isText)
+                      PopupMenuItem(
+                        value: 'play',
+                        child: Text('Stream / View', style: TextStyle(color: AppTheme.getTextPrimary(context))),
+                      ),
                     PopupMenuItem(
-                      value: 'play',
-                      child: Text('Stream / View', style: TextStyle(color: AppTheme.getTextPrimary(context))),
+                      value: 'download',
+                      child: Text('Download', style: TextStyle(color: AppTheme.getTextPrimary(context))),
                     ),
-                  PopupMenuItem(
-                    value: 'download',
-                    child: Text('Download', style: TextStyle(color: AppTheme.getTextPrimary(context))),
-                  ),
-                  PopupMenuItem(
-                    value: 'link',
-                    child: Text('Copy Stream URL', style: TextStyle(color: AppTheme.getTextPrimary(context))),
-                  ),
-                  const PopupMenuItem(
-                    value: 'delete',
-                    child: Text('Delete', style: TextStyle(color: Colors.redAccent)),
-                  ),
-                ],
-              ),
+                    PopupMenuItem(
+                      value: 'link',
+                      child: Text('Copy Stream URL', style: TextStyle(color: AppTheme.getTextPrimary(context))),
+                    ),
+                    const PopupMenuItem(
+                      value: 'delete',
+                      child: Text('Delete', style: TextStyle(color: Colors.redAccent)),
+                    ),
+                  ],
+                ),
+              ],
             ),
           ).animate(delay: (25 * index).ms)
            .fadeIn(duration: 180.ms)
