@@ -63,6 +63,15 @@ dependencies:
   flutter_animate: ^4.5.0
   shimmer: ^3.0.0
   flutter_pdfview: ^1.4.4
+  # Authenticated encryption, HKDF (format v2, MD/recovery_design.md). Vetted
+  # 2026-12-11: dint.dev verified publisher, Apache-2.0. Pinned exactly.
+  cryptography: 2.9.0
+  # Opens Telegram links (BotFather, add-bot-to-channel). Vetted 2026-12-11:
+  # publisher flutter.dev, BSD-3-Clause, 160/160 points. Approved by the owner. Pinned.
+  url_launcher: 6.3.3
+  # Fingerprint / face unlock (opt-in). Vetted 2026-12-11: flutter.dev, BSD-3-Clause,
+  # 160/160. Pinned to 3.0.2 (2026-07-09): 3.0.3 was one day old. Owner: "proceed with all".
+  local_auth: 3.0.2
 
 dev_dependencies:
   flutter_test:
@@ -81,6 +90,16 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+
+  # Keepcrate brand fonts (SIL OFL 1.1, licences in assets/fonts/). Variable fonts:
+  # weight is set through FontVariation in app_theme.dart.
+  fonts:
+    - family: BigShouldersStencil
+      fonts:
+        - asset: assets/fonts/BigShouldersStencilDisplay-Variable.ttf
+    - family: Archivo
+      fonts:
+        - asset: assets/fonts/Archivo-Variable.ttf
 
   # To add assets to your application, add an assets section, like this:
   # assets:
