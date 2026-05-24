@@ -1,6 +1,6 @@
 {
-    "name": "telegram_drive",
-    "short_name": "telegram_drive",
+    "name": "Keepcrate",
+    "short_name": "Keepcrate",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
