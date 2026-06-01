@@ -24,6 +24,10 @@ class CryptoService {
 
   /// Encrypts bytes using AES-256-CTR (SIC) mode.
   /// Preserves exact size (no padding).
+  ///
+  /// v1 only, unauthenticated (B-07). Nothing new may be written with it:
+  /// new data uses KCRT v2 (kcrt_format.dart). Kept for old tests/tools.
+  @Deprecated('v1 AES-CTR is unauthenticated (B-07). Write KCRT v2 with Kcrt.encrypt instead.')
   static List<int> encrypt(List<int> plaintext, enc.Key key, enc.IV iv) {
     final encrypter = enc.Encrypter(enc.AES(key, mode: enc.AESMode.sic, padding: null));
     final encrypted = encrypter.encryptBytes(plaintext, iv: iv);
