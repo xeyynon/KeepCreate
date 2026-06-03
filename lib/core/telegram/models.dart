@@ -13,6 +13,30 @@ class TgFile {
   final String? iv; // Base64 Initialization Vector (IV) if encrypted
   final List<String>? chunkIvs; // Base64 Initialization Vectors (IVs) for chunks
 
+  /// Storage format: 1 = old AES-CTR parts (legacy PIN key), 2 = KCRT
+  /// (FORMAT.md, master key). Entries written before this field = 1.
+  final int formatVersion;
+
+  /// v2 only: the 16-byte file uid (hex) written in every part's header.
+  final String? fileUid;
+
+  /// Plaintext bytes per stored part, recorded per file so a later change of
+  /// the part size never breaks older files (B-20). Null on old v1 entries,
+  /// which used [legacyV1PartSize].
+  final int? partPlainSize;
+
+  /// Telegram file_unique_id of each part (stable across bots; used to find
+  /// parts again when rebuilding the list).
+  final List<String>? chunkFileUniqueIds;
+
+  /// The part size every v1 chunked upload used (48 MiB).
+  static const int legacyV1PartSize = 48 * 1024 * 1024;
+
+  /// Plaintext bytes per part for this entry.
+  int get effectivePartSize => partPlainSize ?? legacyV1PartSize;
+
+  bool get isV2 => formatVersion >= 2;
+
   TgFile({
     required this.id,
     required this.name,
@@ -27,6 +51,10 @@ class TgFile {
     this.fileId,
     this.iv,
     this.chunkIvs,
+    this.formatVersion = 1,
+    this.fileUid,
+    this.partPlainSize,
+    this.chunkFileUniqueIds,
   });
 
   Map<String, dynamic> toJson() {
@@ -44,6 +72,10 @@ class TgFile {
       'fileId': fileId,
       'iv': iv,
       'chunkIvs': chunkIvs,
+      'formatVersion': formatVersion,
+      if (fileUid != null) 'fileUid': fileUid,
+      if (partPlainSize != null) 'partPlainSize': partPlainSize,
+      if (chunkFileUniqueIds != null) 'chunkFileUniqueIds': chunkFileUniqueIds,
     };
   }
 
@@ -62,6 +94,11 @@ class TgFile {
       fileId: json['fileId'] as String?,
       iv: json['iv'] as String?,
       chunkIvs: json['chunkIvs'] != null ? List<String>.from(json['chunkIvs']) : null,
+      formatVersion: json['formatVersion'] as int? ?? 1,
+      fileUid: json['fileUid'] as String?,
+      partPlainSize: json['partPlainSize'] as int?,
+      chunkFileUniqueIds:
+          json['chunkFileUniqueIds'] != null ? List<String>.from(json['chunkFileUniqueIds']) : null,
     );
   }
 
@@ -76,8 +113,7 @@ class TgFile {
   bool get isText => [
         'txt', 'md', 'json', 'csv', 'xml', 'html', 'css', 'js', 'ts', 'dart',
         'py', 'java', 'c', 'cpp', 'h', 'hpp', 'cs', 'sh', 'bat', 'yaml', 'yml',
-        'ini', 'conf', 'properties', 'gradle', 'sql', 'php', 'log', 'env',
-        'toml', 'lock', 'jsonld', 'rst', 'cmd', 'bash'
+        'ini', 'conf', 'properties', 'gradle', 'sql', 'php'
       ].contains(extension) || mimeType.startsWith('text/');
 
   // Format file size helper
