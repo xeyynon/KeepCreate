@@ -1,30 +1,35 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
-import 'package:flutter/material.dart';
+// App start-up smoke test (replaces Flutter's stock counter test, bug B-26).
+// A first launch, with nothing saved on the device, must open setup, show
+// the Keepcrate name, and never show a drive.
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-
 import 'package:telegram_drive/app.dart';
+import 'package:telegram_drive/core/providers.dart';
+import 'package:telegram_drive/core/storage/key_vault.dart';
+import 'package:telegram_drive/core/storage/metadata_cache.dart';
+import 'package:telegram_drive/core/telegram/models.dart';
+
+class _NoCache extends MetadataCache {
+  @override
+  Future<List<TgFile>> loadFiles() async => [];
+  @override
+  Future<DateTime?> lastSavedAt() async => null;
+}
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const TelegramDriveApp());
+  testWidgets('first launch opens setup, not a drive', (tester) async {
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        keyVaultProvider.overrideWithValue(MemoryKeyVault()),
+        metadataCacheProvider.overrideWithValue(_NoCache()),
+      ],
+      child: const TelegramDriveApp(),
+    ));
+    await tester.pumpAndSettle();
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
-
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
-
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    expect(find.text('Keepcrate'), findsWidgets);
+    expect(find.text('Make a new drive'), findsOneWidget);
+    expect(find.text('Open my drive'), findsOneWidget);
+    expect(find.text('Upload'), findsNothing);
   });
 }
