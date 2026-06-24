@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>New name and look</title>
+<meta name="claude:search" content="A pre-build explainer that compared three brand directions, with direction A (Keepcrate, Pantone palette) chosen, for a personal file-storage app before any design is built. Each direction shows a storage-sounding name, palette with measured contrast, typefaces and phone sketches of welcome, recovery sheet, drive and empty screens. Also summarises the brand research, cliché counts and the name clash screen. A studio spec sheet with mood boards.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&family=Big+Shoulders+Stencil+Display:wght@700;800&family=Archivo:wght@400;600&family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@400;500&family=Public+Sans:wght@400;600;700&family=Courier+Prime&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a studio spec sheet read before design starts; calm, exact, every claim sourced
+   IDEA the cover sheet of a design file with three storage objects pinned beside it: a crate label, a deposit receipt, a catalogue card
+   PICTURE per direction, four phone sketches of the real screens plus its signature object drawn large
+   COLOUR page: white, ink, concrete planes, one safety-yellow field for the ask; each band uses its own proposed palette
+   TYPE Hanken Grotesk for the page; each band previews its own faces
+   LAYOUT title and ask across the top; research tally full width; one full-width band per direction; stacks below 760px */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#141414,#ecece9);--mute:light-dark(#4b4b48,#b0b0ab);--plane:light-dark(#e4e4e0,#262624);--line:light-dark(#c8c8c3,#3a3a37);--ask:light-dark(#ffe600,#ffe600);--askink:#141414}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+a{color:inherit;text-underline-offset:3px}
+h1,h2,h3{margin:0;line-height:1.08;letter-spacing:-.02em;text-wrap:balance;font-weight:700}
+h1{font-size:clamp(32px,4.4vw,50px)}
+h2{font-size:clamp(26px,3vw,34px);margin-bottom:12px}
+h3{font-size:20px;margin:22px 0 8px}
+p{margin:0 0 12px;max-width:70ch;text-wrap:pretty}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.mute{color:var(--mute)}
+.small{font-size:14px}
+.top{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:36px;align-items:start}
+.ask{background:var(--ask);color:var(--askink);padding:18px 20px;border-radius:4px}
+.ask p{max-width:none}
+.ask ol{margin:8px 0 0}
+.nav{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:20px;font-size:15px}
+.plane{background:var(--plane)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px}
+ul,ol{padding-left:22px;margin:0 0 12px}
+li{margin-bottom:6px;max-width:72ch}
+.bars{display:grid;gap:8px;margin:10px 0 8px}
+.bar{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr) 3.5em;gap:10px;align-items:center;font-size:15px}
+.bar i{display:block;height:16px;background:var(--ink);border-radius:2px}
+.bar i.inf{background:repeating-linear-gradient(90deg,var(--ink) 0 4px,transparent 4px 7px)}
+.bar b{font-weight:500;text-align:right;white-space:nowrap}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:9px 12px 9px 0;border-bottom:1px solid var(--line)}
+th{font-weight:500;font-size:14px;color:var(--mute)}
+td.v{white-space:nowrap;font-weight:500}
+.dir{background:var(--d-bg);color:var(--d-ink)}
+.dir .mute{color:var(--d-mute)}
+.dir h2{font-family:var(--d-disp);letter-spacing:0}
+.dir th,.dir td{border-color:var(--d-line)}
+.dir th{color:var(--d-mute)}
+.dhead{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:36px;align-items:end;margin-bottom:22px}
+.idea{font-family:var(--d-disp);font-size:clamp(22px,2.4vw,28px);line-height:1.2;max-width:30ch;margin:4px 0 0}
+.wm{font-family:var(--d-disp);font-size:clamp(40px,5vw,60px);line-height:1;margin:0}
+.sw{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.sw>div>div{height:56px;border-radius:6px;border:1px solid var(--d-line)}
+.sw p{font-size:13px;margin:5px 0 0;line-height:1.3}
+.phones{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin:8px 0 22px}
+.ph{background:var(--d-bg);border:2px solid var(--d-ink);border-radius:22px;padding:14px 12px 16px;min-height:430px;display:flex;flex-direction:column;gap:10px;font-family:var(--d-ui);font-size:14px;line-height:1.4;color:var(--d-ink)}
+.ph .sb{display:flex;justify-content:space-between;font-size:12px;color:var(--d-mute)}
+.ph .tt{font-family:var(--d-disp);font-size:22px;line-height:1.1}
+.ph .btn{margin-top:auto;background:var(--d-ink);color:var(--d-bg);border-radius:10px;padding:11px;text-align:center;font-weight:600}
+.ph .ghost{border:1.5px solid var(--d-ink);border-radius:10px;padding:9px;text-align:center}
+.ph .row{display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;align-items:start;padding:8px 0;border-bottom:1px solid var(--d-line)}
+.ph .ic{width:28px;height:34px;border:1.5px solid var(--d-ink);border-radius:3px;position:relative}
+.ph .ic::after{content:"";position:absolute;right:-1.5px;top:-1.5px;width:9px;height:9px;background:var(--d-bg);border-left:1.5px solid var(--d-ink);border-bottom:1.5px solid var(--d-ink)}
+.ph .strip{background:var(--d-field);color:var(--d-ink);padding:7px 9px;border-radius:6px;font-size:13px}
+.ph .cap{font-size:12px;color:var(--d-mute);text-align:center}
+.slip{background:var(--d-field);color:var(--d-ink);border-radius:4px;padding:10px 11px;font-size:13px}
+.slip .k{font-family:var(--d-num);font-size:13px;letter-spacing:.02em;overflow-wrap:anywhere}
+.slip .hd{display:flex;justify-content:space-between;gap:8px;font-family:var(--d-disp);font-size:16px;margin-bottom:6px}
+.s-crate{border:2px solid var(--d-ink);border-radius:2px}
+.s-receipt{border-top:2px dashed var(--d-ink);border-bottom:2px dashed var(--d-ink);border-radius:0}
+.s-card,.s-card *{line-height:22px}
+.s-card .hd{margin-bottom:0}
+.s-card .cap{margin-top:0!important}
+.s-card{padding-top:0;padding-bottom:0;border-top:4px solid var(--d-acc);background-image:repeating-linear-gradient(transparent 0 21px,var(--d-line) 21px 22px);background-color:var(--d-field)}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.facts h3{margin-top:0}
+.ratio{font-size:13px}
+.legend{font-size:13px;color:var(--d-mute);margin:-12px 0 18px}
+.shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:22px;margin-top:18px}
+.shot figure{margin:0}
+.shot img{width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:14px}
+.shot h3{margin:10px 0 2px}
+.shot p{font-size:14px;margin:0 0 4px}
+@media(max-width:1000px){.phones{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.top,.two,.dhead,.facts{grid-template-columns:minmax(0,1fr)}.bar{grid-template-columns:minmax(0,9em) minmax(0,1fr) 3em}}
+@media(max-width:480px){.phones{grid-template-columns:minmax(0,1fr)}.ph{min-height:0}.sw{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--mute)}}
+</style>
+</head>
+<body>
+<header class="band">
+ <div class="wrap top">
+  <div>
+   <h1>A new name and look for the file drive, three directions to choose from</h1>
+   <p class="mute" style="margin-top:14px">The app can't be called "Telegram Drive": Telegram's API Terms 2.3 forbid "Telegram" in an app's title. The owner's rule for the new name is that it must feel like a storage app. This sheet comes before any design work. It sets out the research, the shortlisted names and three directions, each drawn on the same real screens.</p>
+   <nav class="nav"><a href="#rules">Rules</a><a href="#research">Research</a><a href="#names">Names</a><a href="#dir-a">A · Crate</a><a href="#dir-b">B · Deposit box</a><a href="#dir-c">C · Card drawer</a><a href="#themes">Themes</a><a href="#next">After you pick</a></nav>
+  </div>
+  <div class="ask">
+   <p><b>Chosen 11 Dec 2026: Direction A, Keepcrate, with Pantone colours.</b> B and C stay here as the record of what was considered.</p><p><b>Still open</b></p>
+   <ol>
+    <li>Clear the name Keepcrate: app-store search, trademark classes 9 and 42, native-speaker check.</li>
+    <li>Say whether you want a small mascot in empty states. The research recommends against one; see below.</li>
+   </ol>
+  </div>
+ </div>
+</header>
+
+<section class="band plane" id="rules">
+ <div class="wrap">
+  <h2>Rules every direction follows</h2>
+  <div class="two">
+   <ul>
+    <li><b>Nothing from Telegram.</b> No "Telegram" in the name, no Telegram logo, no paper plane or flight imagery, and no Telegram sky blue (API Terms 2.3 and 2.4; Bot Developer Terms §8.1).</li>
+    <li><b>The name reads as storage.</b> Someone should guess "this is where I keep files" from the word alone.</li>
+    <li><b>Only promises the app keeps.</b> No "unlimited", "secure vault", "zero-knowledge" or "your data, your rules". The current crypto doesn't support those claims (bugs.md B-04), and Telegram may remove content at any time (Bot Terms §6.3).</li>
+   </ul>
+   <ul>
+    <li><b>Say exactly where a file lives.</b> Which chat, how many parts, encrypted on this device or not. Research shows plain text earns more trust than lock icons.</li>
+    <li><b>Banned looks</b> (playbook UI-15, UI-19, UI-146): gradients, glows, purple, navy with sky blue, cream with serif and terracotta, black with amber or neon.</li>
+    <li><b>Contrast:</b> every text colour pair shown below lists its measured WCAG ratio. Accent colours are used for text only on the page background.</li>
+   </ul>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="research">
+ <div class="wrap">
+  <h2>Storage brands already own cloud, shield and blue; nobody owns the physical places where things are kept</h2>
+  <div class="two">
+   <div>
+    <p class="mute small">How often each motif or phrase appears across 17 storage and security brands (Dropbox, Drive, iCloud, OneDrive, Proton, MEGA, Tresorit, Filen, Ente, Internxt, Cryptomator, pCloud, Sync, Bitwarden and three Telegram-storage apps). Read from brand and home pages, 2026-12-11. A dashed bar is partly inferred.</p>
+    <div class="bars" id="bars"></div>
+    <p class="small mute">None of the three Telegram-backed storage apps has a brand of its own: two use the Telegram name and one sells "unlimited".</p>
+   </div>
+   <div>
+    <h3 style="margin-top:0">What earns trust</h3>
+    <ul>
+     <li>In a SOUPS 2021 study of 683 people, lock icons "negatively impacted perceptions"; a plain text statement worked as well.</li>
+     <li>NN/g: when basic information was missing, sites "were almost immediately ruled out".</li>
+     <li>Ente states its storage exactly: "2 copies… 2 different providers… 2 different countries".</li>
+     <li><b>Recovery kits:</b> only 1Password designs a printable sheet (its Emergency Kit). Proton offers a PDF, Ente a .txt file, Bitwarden an on-screen code. <b>A designed recovery sheet is open territory</b>, and each direction below draws its own.</li>
+    </ul>
+    <h3>Mascot</h3>
+    <p>Ente shelved its duck at first as "a bit too playful" and only brought it back later. Mailchimp's style guide says to "never personify" Freddie. <b>Recommendation: no mascot, or at most a small mark in empty states, never on security or recovery screens.</b></p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band plane" id="names">
+ <div class="wrap">
+  <h2>Name shortlist: four read as storage and clear a first check</h2>
+  <p class="mute small">This was a quick check for existing apps and products with the same name, plus meanings in English, Spanish, Portuguese and Russian. It is <b>not trademark clearance</b>. Hindi and Tamil readings are unverified. Before committing: search each app store for the exact name, search trademark classes 9 and 42, and get native-speaker checks.</p>
+  <div class="scroll">
+  <table class="stack">
+   <thead><tr><th>Name</th><th>Reads as storage</th><th>Check</th><th>Watch out for</th><th>Fits</th></tr></thead>
+   <tbody id="names-body"></tbody>
+  </table>
+  </div>
+ </div>
+</section>
+
+<div id="dirs"></div>
+
+<section class="band plane" id="themes">
+ <div class="wrap">
+  <h2>Six themes ship: picked from seven built in the app</h2>
+  <p>Each screenshot shows the same drive screen from the real app, rendered in Chrome at phone width with sample files. Cardboard was removed on 11 Dec 2026; the six below are in the app's Settings. Every text colour meets 4.5:1 contrast on its page and panels, and the two Ledger themes meet 7:1.</p>
+  <div class="shots" id="shots"></div>
+ </div>
+</section>
+
+<section class="band" id="next">
+ <div class="wrap">
+  <h2>After you pick: the same route Wayo took</h2>
+  <div class="facts">
+   <div><h3>1. Boards</h3><p>The name and logo system, palette, type, recovery sheet, the onboarding screens from <code>MD/onboarding.md</code> and every empty state. All drawn as SVG from one brand module, rendered and blind-reviewed from the images alone.</p></div>
+   <div><h3>2. Into the app</h3><p>The same tokens become a Flutter <code>ThemeData</code>, replacing <code>app_theme.dart</code> (21 gradients, 5 glows and a purple space theme today). Onboarding is built once the backend question is settled.</p></div>
+   <div><h3>3. Checks</h3><p>WCAG contrast measured for every pair, phone and desktop screenshots in both themes, and the printed recovery sheet test-printed at A4 and Letter.</p></div>
+  </div>
+  <h3>Not decided or not verified yet</h3>
+  <ul class="small">
+   <li>Trademark and store-search clearance for every name. Domains are listed for sale and will cost money.</li>
+   <li>Which backend: the bot API (20 MB parts) or the user's own Telegram account login. Onboarding steps 2 and 3 change with it.</li>
+   <li>The sketches are sketches. Sample content is marked; the recovery keys shown are not real keys.</li>
+   <li>Fonts are previewed from Google Fonts. Licences are open (OFL) but not yet checked per weight.</li>
+  </ul>
+ </div>
+</section>
+
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const tally=[['"Your data / control" tagline',6,0],['Blue as main colour',5,2],['Cloud',3,0],['Shield',3,0],['"Peace of mind"',3,0],['Vault',2,0],['Key',2,0],['Crate, deposit box or card drawer',0,0]];
+const max=8;
+document.getElementById('bars').innerHTML=tally.map(([l,v,inf])=>`<div class="bar"><span>${esc(l)}</span><span style="display:flex;gap:0">${v?`<i style="width:${v/max*100}%"></i>`:''}${inf?`<i class="inf" style="width:${inf/max*100}%"></i>`:''}</span><b>${v}${inf?' + '+inf:''}</b></div>`).join('');
+
+const names=[['Keepcrate','yes','clear*','.com for sale','A'],['Holdbox','yes','clear*','focus apps called Hold and Holdspace','B'],['Stowvault','yes','clear*','busy "Stow-" names: StowMate, Stowfolio, DocStow','C'],['Stashbin','yes','clear*, weaker','"bin" means a rubbish bin in British English; Stash is an investing app','C'],['Coffer','yes','crowded','an open-source Coffer secret store exists','B'],['Folio, Vaultbox','—','blocked','encrypted document-vault apps already use these names','—'],['Satchel, Shelfmark, Keepe','partly','crowded','existing apps and companies','—']];
+const heads=['Name','Reads as storage','Check','Watch out for','Fits'];
+document.getElementById('names-body').innerHTML=names.map(r=>`<tr>${r.map((c,i)=>`<td data-l="${heads[i]}"${i==0?' class="v"':''}>${esc(c)}</td>`).join('')}</tr>`).join('');
+
+const D=[
+ {id:'dir-a',key:'A',title:'Crate',name:'Keepcrate',alt:'Coffer is crowded, so Keepcrate stands alone here',idea:'Every folder is a crate you own; every file goes in with a packing slip.',
+  disp:"'Big Shoulders Stencil Display'",ui:"'Archivo'",num:"'Archivo'",
+  c:{bg:'light-dark(#ffffff,#31261d)',ink:'light-dark(#31261d,#ede6dd)',mute:'light-dark(#6b5e4f,#b9ab96)',field:'light-dark(#c8b08a,#766340)',acc:'light-dark(#af2626,#f9827f)',line:'light-dark(#ddd2c3,#4a3d31)'},
+  sw:[['#31261d','Pantone Black 4 C · ink'],['#c8b08a','Pantone 7503 C · kraft'],['#af2626','Pantone 1805 C · stamp red'],['#6b5e4f','Pantone 405 C · pencil'],['#ede6dd','Pantone 7527 C · paper (dark-mode ink)']],
+  ratios:'Pantone hex values read off the rendered chart at pantone-colours.com (unofficial; screen approximations) on 11 Dec 2026. Light: Black 4 C on white 14.7 · on 7503 kraft 7.0 · 1805 red on white 6.7 · 405 pencil on white 6.3. Dark (ground Black 4 C): 7527 paper 11.9 · on 7532 C kraft 4.7 · red switches to 177 C #f9827f, 6.0. Red and pencil never sit on kraft (3.2, 3.0).',
+  type:'Big Shoulders Stencil Display for the wordmark and crate labels; Archivo for everything else.',
+  slip:'s-crate',slipHead:['Packing slip','Crate 01'],slipTitle:'Recovery slip',
+  signature:'A packing slip for every file: what it is, which crate (folder), how many parts and when it was sealed. The recovery sheet is the master slip, kept with your important papers.',
+  risk:'Crates suggest moving or shipping. Keep the copy on "kept", not "sent", so it never reads as a messenger. Stencil type gets loud if used beyond labels.'},
+ {id:'dir-b',key:'B',title:'Deposit box',name:'Holdbox',alt:'or Coffer (crowded)',idea:'Your files sit in a box only you can open, and you keep the receipt.',
+  disp:"'IBM Plex Sans'",ui:"'IBM Plex Sans'",num:"'IBM Plex Mono'",
+  c:{bg:'light-dark(#e9eaec,#141517)',ink:'light-dark(#111214,#ecedef)',mute:'light-dark(#4d5157,#a3a7ad)',field:'light-dark(#ffffff,#202226)',acc:'light-dark(#c23b00,#ff7a3d)',line:'light-dark(#c4c7cc,#33363b)'},
+  sw:[['#e9eaec','aluminium'],['#111214','ink'],['#ffffff','receipt'],['#c23b00','tag orange'],['#4d5157','steel']],
+  ratios:'Light: ink on aluminium 15.6 · on receipt 18.7 · tag orange on aluminium 4.5 (large text only) · on receipt 5.4. Dark: ink 15.6 · orange 7.1.',
+  type:'IBM Plex Sans for the wordmark and UI; IBM Plex Mono only for box numbers and the recovery key.',
+  slip:'s-receipt',slipHead:['Deposit receipt','Box 0412'],slipTitle:'Recovery receipt',
+  signature:'A torn-off deposit receipt for every file, with a box number, a timestamp and a "sealed on this device" line. The recovery sheet is the bank-style receipt you file away, the way 1Password suggests a safe-deposit box for its kit.',
+  risk:'This is the closest of the three to the "vault" cliché, and the easiest to overclaim. It must never say "secure" until the crypto fix (B-04) ships. Orange on aluminium is only 4.5, so use it for large text and marks.'},
+ {id:'dir-c',key:'C',title:'Card drawer',name:'Stowvault',alt:'or Stashbin (weaker)',idea:'Your drive is a card drawer: every file has a catalogue card saying exactly where it is kept.',
+  disp:"'Public Sans'",ui:"'Public Sans'",num:"'Courier Prime'",
+  c:{bg:'light-dark(#ffffff,#17181a)',ink:'light-dark(#1b1b1f,#ededeb)',mute:'light-dark(#55585e,#a6a8ad)',field:'light-dark(#f3f3f1,#232427)',acc:'light-dark(#c2182b,#ff6170)',line:'light-dark(#d5d6d9,#38393d)'},
+  sw:[['#ffffff','card white'],['#1b1b1f','ink'],['#f3f3f1','card stock'],['#c2182b','rule red'],['#55585e','pencil grey']],
+  ratios:'Light: ink on white 17.2 · on card 15.5 · rule red on white 6.1 · on card 5.5. Dark: ink 15.2 · red 6.1. Card ruling is grey, not blue, to stay clear of Telegram blue.',
+  type:'Public Sans for the wordmark and UI; Courier Prime only for catalogue numbers, never for body text.',
+  slip:'s-card',slipHead:['Catalogue card','F-0007'],slipTitle:'Recovery card',
+  signature:'A catalogue card per file, with a red header rule, a catalogue number, the shelf (chat), its parts and where it is encrypted. This is the direction already sketched in MD/onboarding.md ("filing cabinet and paper slips").',
+  risk:'Library cards can feel dated or bookish. Keep the UI modern and use the card only as the receipt object. Courier must stay limited to numbers (playbook UI-19: no monospace everywhere).'}
+];
+
+const phone=(d,body)=>`<div class="ph"><div class="sb"><span>9:41</span><span>${esc(d.name)}</span></div>${body}</div>`;
+const slip=(d,head,lines)=>`<div class="slip ${d.slip}"><div class="hd"><span>${esc(head[0])}</span><span>${esc(head[1])}</span></div>${lines}</div>`;
+const screens=d=>[
+ phone(d,`<div class="tt" style="font-size:30px;margin-top:18px">${esc(d.name)}</div><p style="margin:0">${esc(d.idea)}</p><p class="cap" style="text-align:left;margin:0">Files are encrypted on this device, then kept in a Telegram chat you own. Big files are split into parts. Telegram can remove content, so keep a second copy of anything you can't replace.</p><div class="btn">Set up</div><div class="cap">Step 1 of 5</div>`),
+ phone(d,`<div class="tt">Save your ${esc(d.slipTitle.split(' ')[1])}</div><p style="margin:0">This key is the only way back into your files if you forget your passcode. We can't recover it for you.</p>${slip(d,[d.slipTitle,'11 Dec 2026'],`<div class="k">7QF4-MZ2K-91XC-HB7P-3RLW-60TD</div><div class="cap" style="text-align:left;margin-top:6px">Sample key, not real</div>`)}<div class="ghost">Copy key</div><div class="btn">I've saved it</div><div class="cap">Step 4 of 5</div>`),
+ phone(d,`<div class="tt">Home</div><div class="strip">Synced 2 min ago</div><div class="row"><span class="ic"></span><span><b>invoice-march.pdf</b><br><span class="cap" style="text-align:left">1.2 MB · Today 14:02</span></span></div>${slip(d,d.slipHead,`<div>invoice-march.pdf</div><div class="k">My Files · 1 part · encrypted on this device</div><div class="k">Kept 11 Dec 2026 14:02</div>`)}<div class="btn">Upload</div>`),
+ phone(d,`<div class="tt">Home</div><div class="strip">Offline. Showing the list from 14:02 · Retry</div><div style="margin:auto 0;text-align:center"><p style="margin:0 auto 6px;max-width:22ch"><b>Nothing stored yet</b></p><p class="cap" style="max-width:24ch;margin:0 auto">Files you add are kept in <i>My Files</i> on Telegram.</p></div><div class="btn">Upload a file</div>`)
+];
+
+document.getElementById('dirs').innerHTML=D.map(d=>{
+ const vars=`--d-bg:${d.c.bg};--d-ink:${d.c.ink};--d-mute:${d.c.mute};--d-field:${d.c.field};--d-acc:${d.c.acc};--d-line:${d.c.line};--d-disp:${d.disp},sans-serif;--d-ui:${d.ui},sans-serif;--d-num:${d.num},monospace`;
+ return `<section class="band dir" id="${d.id}" style="${vars}"><div class="wrap">
+ <div class="dhead"><div><p class="mute" style="margin:0">Direction ${d.key} · ${esc(d.title)}</p><p class="wm">${esc(d.name)}</p><p class="mute small" style="margin:6px 0 0">${esc(d.alt)}</p></div><p class="idea">${esc(d.idea)}</p></div>
+ <div class="phones">${screens(d).join('')}</div>
+ <p class="legend">Sketches of welcome, recovery sheet, a file with its slip, and offline + first-run empty. Copy taken from MD/onboarding.md.</p>
+ <div class="facts">
+  <div><h3>Colour</h3><div class="sw">${d.sw.map(([h,n])=>`<div><div style="background:${h}"></div><p>${esc(n)}<br><span class="mute">${h}</span></p></div>`).join('')}</div><p class="ratio mute" style="margin-top:8px">${esc(d.ratios)}</p></div>
+  <div><h3>Type</h3><p style="font-family:var(--d-disp);font-size:28px;line-height:1.1;margin-bottom:6px">${esc(d.name)} keeps it</p><p style="font-family:var(--d-ui)">Kept 11 Dec · 2 parts</p><p class="small mute">${esc(d.type)}</p></div>
+  <div><h3>Signature</h3><p>${esc(d.signature)}</p><h3>Risk</h3><p>${esc(d.risk)}</p></div>
+ </div></div></section>`;
+}).join('');
+const TH=[
+ ['kraft','Kraft','Light. White page, Black 4 C ink, 7503 C kraft. The main brand look.','Text 14.7 · secondary 6.3 · red 6.7'],
+ ['crate_night','Crate night','Dark. Black 4 C ground, 7527 C paper ink, 177 C red.','Text 11.9 · secondary 6.5 · red 6.0'],
+ ['ledger','Ledger','High contrast, light. Black 6 C on white, 2 px outlines.','Text 17.9 · secondary 11.4 · red 6.9'],
+ ['ledger_night','Ledger night','High contrast, dark. White on Black 6 C, 2 px outlines.','Text 17.9 · secondary 12.9 · red 7.3'],
+ ['aluminium','Aluminium','Light grey 427 C page, white panels, 1675 C orange.','Text 12.9 · secondary 8.2 · orange 4.6 (just passes)'],
+ ['card','Card','White page, 7541 C card-stock panels, 187 C red.','Text 17.9 · secondary 5.3 · red 6.9'],
+];
+document.getElementById('shots').innerHTML=TH.map(([id,n,d,c])=>`<div class="shot"><figure><img src="themes/drive-${id}.png" alt="${esc(n)} theme on the drive screen" width="400" height="860" loading="lazy"><h3>${esc(n)}</h3><p>${esc(d)}</p><p class="mute small">${esc(c)}</p></figure></div>`).join('');
+}
+</script>
+</body>
+</html>
