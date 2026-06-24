@@ -1,21 +1,21 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:video_player/video_player.dart';
 import 'package:audioplayers/audioplayers.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:flutter_pdfview/flutter_pdfview.dart';
-import 'package:file_picker/file_picker.dart';
 import '../dashboard/dashboard_provider.dart';
+import '../dashboard/dashboard_screen.dart' show downloadToDevice;
 import '../../core/providers.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/telegram/models.dart';
 
 class ViewerScreen extends ConsumerStatefulWidget {
   final String fileId;
-  const ViewerScreen({Key? key, required this.fileId}) : super(key: key);
+  const ViewerScreen({super.key, required this.fileId});
 
   @override
   ConsumerState<ViewerScreen> createState() => _ViewerScreenState();
@@ -28,7 +28,9 @@ class _ViewerScreenState extends ConsumerState<ViewerScreen> {
   bool _isPlayingVideo = false;
 
   // Audio fields
-  final AudioPlayer _audioPlayer = AudioPlayer();
+  // Made on first use, so a non-audio file never starts the audio plugin.
+  AudioPlayer? _audio;
+  AudioPlayer get _audioPlayer => _audio ??= AudioPlayer();
   PlayerState _audioState = PlayerState.stopped;
   Duration _audioPosition = Duration.zero;
   Duration _audioDuration = Duration.zero;
@@ -38,11 +40,11 @@ class _ViewerScreenState extends ConsumerState<ViewerScreen> {
   bool _isLoadingText = false;
   String? _textError;
 
-  // PDF fields
-  String? _pdfPath;
+  // PDF fields. The decrypted PDF is handed to the view as bytes in memory;
+  // no plaintext file is written (security review S11).
+  Uint8List? _pdfBytes;
   bool _isLoadingPdf = false;
   String? _pdfError;
-  File? _tempPdfFile;
 
   @override
   void initState() {
@@ -117,9 +119,10 @@ class _ViewerScreenState extends ConsumerState<ViewerScreen> {
         });
       }
     } catch (e) {
+      debugPrint('Viewer text load failed: ${errorForLog(e)}');
       if (mounted) {
         setState(() {
-          _textError = 'Failed to load text: $e';
+          _textError = 'Keepcrate could not open the text. ${viewerErrorMessage(e)}';
           _isLoadingText = false;
         });
       }
@@ -133,115 +136,25 @@ class _ViewerScreenState extends ConsumerState<ViewerScreen> {
     });
     try {
       final client = ref.read(telegramClientProvider);
-      final bytes = await client.streamFile(file).expand((x) => x).toList();
-      
-      final tempDir = await getTemporaryDirectory();
-      final tempFile = File('${tempDir.path}/temp_${file.id}.pdf');
-      await tempFile.writeAsBytes(bytes);
-      
+      final builder = BytesBuilder(copy: false);
+      await for (final chunk in client.streamFile(file)) {
+        builder.add(chunk);
+      }
+      final bytes = builder.takeBytes();
+
       if (mounted) {
         setState(() {
-          _tempPdfFile = tempFile;
-          _pdfPath = tempFile.path;
+          _pdfBytes = bytes;
           _isLoadingPdf = false;
         });
       }
     } catch (e) {
+      debugPrint('Viewer PDF load failed: ${errorForLog(e)}');
       if (mounted) {
         setState(() {
-          _pdfError = 'Failed to load PDF: $e';
+          _pdfError = 'Keepcrate could not open the PDF. ${viewerErrorMessage(e)}';
           _isLoadingPdf = false;
         });
-      }
-    }
-  }
-
-  void _cleanupTempPdf() {
-    if (_tempPdfFile != null) {
-      try {
-        if (_tempPdfFile!.existsSync()) {
-          _tempPdfFile!.deleteSync();
-          print('Cleaned up temporary PDF file: ${_tempPdfFile!.path}');
-        }
-      } catch (e) {
-        print('Error deleting temporary PDF file: $e');
-      }
-    }
-  }
-
-  Future<void> _downloadFile(TgFile file) async {
-    bool isDialogOpen = false;
-    BuildContext? dialogContext;
-    try {
-      String? savePath;
-      if (Platform.isAndroid || Platform.isIOS) {
-        final dirPath = await FilePicker.platform.getDirectoryPath(
-          dialogTitle: 'Select folder to save ${file.name}',
-        );
-        if (dirPath != null) {
-          savePath = dirPath.endsWith('/') || dirPath.endsWith('\\')
-              ? '$dirPath${file.name}'
-              : '$dirPath/${file.name}';
-        }
-      } else {
-        savePath = await FilePicker.platform.saveFile(
-          dialogTitle: 'Save ${file.name}',
-          fileName: file.name,
-        );
-      }
-
-      if (savePath != null) {
-        // Show download progress dialog
-        isDialogOpen = true;
-        showDialog(
-          context: context,
-          barrierDismissible: false,
-          builder: (ctx) {
-            dialogContext = ctx;
-            return Consumer(
-              builder: (context, ref, child) {
-                return AlertDialog(
-                  backgroundColor: AppTheme.getSurfaceColor(context),
-                  title: Text(
-                    'Downloading File',
-                    style: TextStyle(color: AppTheme.getTextPrimary(context)),
-                  ),
-                  content: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        'Saving to: ${savePath!.split(Platform.isWindows ? '\\' : '/').last}',
-                        style: TextStyle(color: AppTheme.getTextSecondary(context)),
-                      ),
-                      const SizedBox(height: 16),
-                      const LinearProgressIndicator(color: AppTheme.accentTeal),
-                    ],
-                  ),
-                );
-              },
-            );
-          },
-        );
-
-        await ref.read(dashboardProvider.notifier).downloadFile(file, savePath);
-        
-        if (mounted && isDialogOpen && dialogContext != null && dialogContext!.mounted) {
-          Navigator.pop(dialogContext!); // Close progress dialog safely
-          isDialogOpen = false;
-        }
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('File downloaded successfully!')),
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        if (isDialogOpen && dialogContext != null && dialogContext!.mounted) {
-          Navigator.pop(dialogContext!); // Close dialog if open safely
-          isDialogOpen = false;
-        }
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Download failed: $e')),
-        );
       }
     }
   }
@@ -249,10 +162,12 @@ class _ViewerScreenState extends ConsumerState<ViewerScreen> {
   @override
   void dispose() {
     _videoController?.dispose();
-    _audioPlayer.dispose();
-    _cleanupTempPdf();
+    _audio?.dispose();
+    if (_pdfBytes != null) _pdfBytes!.fillRange(0, _pdfBytes!.length, 0);
+    _pdfBytes = null;
     super.dispose();
   }
+
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(dashboardProvider);
@@ -260,7 +175,7 @@ class _ViewerScreenState extends ConsumerState<ViewerScreen> {
       (f) => f.id == widget.fileId,
       orElse: () => TgFile(
         id: '',
-        name: 'Loading...',
+        name: 'Wait…',
         size: 0,
         path: '/',
         mimeType: 'application/octet-stream',
@@ -277,7 +192,7 @@ class _ViewerScreenState extends ConsumerState<ViewerScreen> {
 
     final isMedia = file.isImage || file.isVideo || file.isAudio;
     final bgColor = isMedia ? Colors.black : Theme.of(context).scaffoldBackgroundColor;
-    final appBarBg = isMedia ? Colors.black.withOpacity(0.5) : AppTheme.getSurfaceColor(context);
+    final appBarBg = isMedia ? Colors.black.withValues(alpha: 0.5) : AppTheme.getSurfaceColor(context);
     final appBarTextCol = isMedia ? Colors.white : AppTheme.getTextPrimary(context);
     final iconColor = isMedia ? Colors.white : AppTheme.getTextPrimary(context);
 
@@ -297,7 +212,7 @@ class _ViewerScreenState extends ConsumerState<ViewerScreen> {
       ),
       body: Center(
         child: file.id.isEmpty
-            ? const CircularProgressIndicator(color: AppTheme.accentCyan)
+            ? CircularProgressIndicator(color: AppTheme.ink(context))
             : _buildViewerContent(file, streamUrl),
       ),
     );
@@ -320,15 +235,13 @@ class _ViewerScreenState extends ConsumerState<ViewerScreen> {
         children: [
           Icon(Icons.insert_drive_file_rounded, size: 80, color: AppTheme.getTextSecondary(context)),
           const SizedBox(height: 16),
-          Text(
-            'Preview not supported for this file type',
-            style: TextStyle(color: AppTheme.getTextPrimary(context)),
-          ),
+          Text('Keepcrate has no preview for this file type', style: TextStyle(color: AppTheme.getTextPrimary(context))),
           const SizedBox(height: 24),
+          // B-16: the same flow as the file menu (folder pick, never overwrite, "Saved as").
           ElevatedButton.icon(
             icon: const Icon(Icons.download),
-            label: const Text('Download File'),
-            onPressed: () => _downloadFile(file),
+            label: const Text('Download file'),
+            onPressed: () => downloadToDevice(context, ref, file),
           ),
         ],
       );
@@ -341,12 +254,9 @@ class _ViewerScreenState extends ConsumerState<ViewerScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const CircularProgressIndicator(color: AppTheme.accentTeal),
+            CircularProgressIndicator(color: AppTheme.ink(context)),
             const SizedBox(height: 16),
-            Text(
-              'Decrypting and loading PDF securely...',
-              style: TextStyle(color: AppTheme.getTextSecondary(context)),
-            ),
+            Text('Wait while Keepcrate opens the PDF.', style: TextStyle(color: AppTheme.getTextSecondary(context))),
           ],
         ),
       );
@@ -359,37 +269,35 @@ class _ViewerScreenState extends ConsumerState<ViewerScreen> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.error_outline_rounded, size: 60, color: Colors.redAccent),
+              Icon(Icons.error_outline_rounded, size: 60, color: AppTheme.stamp(context)),
               const SizedBox(height: 16),
               Text(
                 _pdfError!,
-                style: const TextStyle(color: Colors.redAccent),
+                style: TextStyle(color: AppTheme.stamp(context)),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 24),
-              ElevatedButton(
-                onPressed: () => _loadPdf(file),
-                child: const Text('Retry'),
-              ),
+              ElevatedButton(onPressed: () => _loadPdf(file), child: const Text('Retry')),
             ],
           ),
         ),
       );
     }
 
-    if (_pdfPath != null) {
+    if (_pdfBytes != null) {
       return PDFView(
-        filePath: _pdfPath!,
+        pdfData: _pdfBytes!,
         enableSwipe: true,
         swipeHorizontal: false,
         autoSpacing: true,
         pageFling: true,
         onError: (error) {
+          debugPrint('PDF view failed: ${error.runtimeType}');
           setState(() {
-            _pdfError = 'Error rendering PDF: $error';
+            _pdfError = pdfRenderError;
           });
         },
-      ).animate().fadeIn(duration: 350.ms);
+      );
     }
 
     return const SizedBox();
@@ -401,12 +309,9 @@ class _ViewerScreenState extends ConsumerState<ViewerScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const CircularProgressIndicator(color: AppTheme.accentTeal),
+            CircularProgressIndicator(color: AppTheme.ink(context)),
             const SizedBox(height: 16),
-            Text(
-              'Decrypting and loading text securely...',
-              style: TextStyle(color: AppTheme.getTextSecondary(context)),
-            ),
+            Text('Wait while Keepcrate opens the file.', style: TextStyle(color: AppTheme.getTextSecondary(context))),
           ],
         ),
       );
@@ -419,18 +324,15 @@ class _ViewerScreenState extends ConsumerState<ViewerScreen> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.error_outline_rounded, size: 60, color: Colors.redAccent),
+              Icon(Icons.error_outline_rounded, size: 60, color: AppTheme.stamp(context)),
               const SizedBox(height: 16),
               Text(
                 _textError!,
-                style: const TextStyle(color: Colors.redAccent),
+                style: TextStyle(color: AppTheme.stamp(context)),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 24),
-              ElevatedButton(
-                onPressed: () => _loadText(file),
-                child: const Text('Retry'),
-              ),
+              ElevatedButton(onPressed: () => _loadText(file), child: const Text('Retry')),
             ],
           ),
         ),
@@ -441,29 +343,11 @@ class _ViewerScreenState extends ConsumerState<ViewerScreen> {
       final lines = _textContent!.split('\n');
       final totalLines = lines.length;
       final lineNumbers = Iterable<int>.generate(totalLines).map((e) => '${e + 1}').join('\n');
-      final isDark = Theme.of(context).brightness == Brightness.dark;
-
       return Container(
         margin: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: isDark 
-              ? const Color(0xFF131024) 
-              : const Color(0xFFF8FAFC),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: AppTheme.getBorderColor(context),
-            width: 1,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(isDark ? 0.2 : 0.05),
-              blurRadius: 10,
-              spreadRadius: 2,
-            ),
-          ],
-        ),
+        decoration: BoxDecoration(color: AppTheme.surface(context), borderRadius: BorderRadius.circular(10)),
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(10),
           child: SingleChildScrollView(
             scrollDirection: Axis.vertical,
             child: SingleChildScrollView(
@@ -480,18 +364,14 @@ class _ViewerScreenState extends ConsumerState<ViewerScreen> {
                         style: TextStyle(
                           fontFamily: 'monospace',
                           fontSize: 12,
-                          color: AppTheme.getTextSecondary(context).withOpacity(0.4),
+                          color: AppTheme.muted(context),
                           height: 1.5,
                         ),
                         textAlign: TextAlign.right,
                       ),
                       const SizedBox(width: 16),
                       // Separator line
-                      VerticalDivider(
-                        width: 1,
-                        thickness: 1,
-                        color: AppTheme.getBorderColor(context).withOpacity(0.5),
-                      ),
+                      VerticalDivider(width: 1, thickness: 1, color: AppTheme.line(context)),
                       const SizedBox(width: 16),
                       // Text content column
                       Text(
@@ -510,11 +390,12 @@ class _ViewerScreenState extends ConsumerState<ViewerScreen> {
             ),
           ),
         ),
-      ).animate().fadeIn(duration: 350.ms).slideY(begin: 0.08, curve: Curves.easeOutQuad);
+      );
     }
 
     return const SizedBox();
   }
+
   Widget _buildImageViewer(String url) {
     return InteractiveViewer(
       minScale: 0.5,
@@ -523,18 +404,13 @@ class _ViewerScreenState extends ConsumerState<ViewerScreen> {
         url,
         loadingBuilder: (context, child, loadingProgress) {
           if (loadingProgress == null) return child;
-          return const Center(child: CircularProgressIndicator(color: AppTheme.accentTeal));
+          return const Center(child: CircularProgressIndicator(color: AppTheme.paper7527));
         },
         errorBuilder: (context, error, stackTrace) {
-          return const Text('Failed to load image preview', style: TextStyle(color: Colors.white));
+          return const Text('Keepcrate could not show the image.', style: TextStyle(color: Colors.white));
         },
       ),
-    ).animate().fadeIn(duration: 300.ms).scale(
-          begin: const Offset(1.05, 1.05),
-          end: const Offset(1.0, 1.0),
-          duration: 3.seconds,
-          curve: Curves.easeOutCubic,
-        );
+    );
   }
 
   Widget _buildVideoPlayer() {
@@ -543,9 +419,9 @@ class _ViewerScreenState extends ConsumerState<ViewerScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            CircularProgressIndicator(color: AppTheme.accentCyan),
+            CircularProgressIndicator(color: AppTheme.paper7527),
             SizedBox(height: 16),
-            Text('Buffering stream...', style: TextStyle(color: AppTheme.textSecondary)),
+            Text('Wait while Keepcrate opens the video.', style: TextStyle(color: AppTheme.pencil7530)),
           ],
         ),
       );
@@ -565,14 +441,14 @@ class _ViewerScreenState extends ConsumerState<ViewerScreen> {
                 alignment: Alignment.bottomCenter,
                 children: [
                   VideoPlayer(_videoController!),
-                  
+
                   // Big Play/Pause Toggle overlay
                   Center(
                     child: IconButton(
                       iconSize: 64,
                       icon: Icon(
                         _isPlayingVideo ? Icons.pause_circle_filled_rounded : Icons.play_circle_filled_rounded,
-                        color: Colors.white.withOpacity(0.8),
+                        color: Colors.white.withValues(alpha: 0.85),
                       ),
                       onPressed: () {
                         setState(() {
@@ -593,7 +469,7 @@ class _ViewerScreenState extends ConsumerState<ViewerScreen> {
 
         // Controls bar
         Container(
-          color: Colors.black.withOpacity(0.7),
+          color: Colors.black.withValues(alpha: 0.7),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           child: Column(
             children: [
@@ -602,9 +478,9 @@ class _ViewerScreenState extends ConsumerState<ViewerScreen> {
                 _videoController!,
                 allowScrubbing: true,
                 colors: const VideoProgressColors(
-                  playedColor: AppTheme.accentTeal,
-                  bufferedColor: Colors.white24,
-                  backgroundColor: Colors.white12,
+                  playedColor: AppTheme.paper7527,
+                  bufferedColor: AppTheme.pencil7530,
+                  backgroundColor: AppTheme.pencil405,
                 ),
               ),
               const SizedBox(height: 8),
@@ -613,10 +489,7 @@ class _ViewerScreenState extends ConsumerState<ViewerScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    _formatDuration(position),
-                    style: const TextStyle(color: AppTheme.textSecondary, fontSize: 12),
-                  ),
+                  Text(_formatDuration(position), style: const TextStyle(color: AppTheme.pencil7530, fontSize: 12)),
                   Row(
                     children: [
                       IconButton(
@@ -650,10 +523,7 @@ class _ViewerScreenState extends ConsumerState<ViewerScreen> {
                       ),
                     ],
                   ),
-                  Text(
-                    _formatDuration(duration),
-                    style: const TextStyle(color: AppTheme.textSecondary, fontSize: 12),
-                  ),
+                  Text(_formatDuration(duration), style: const TextStyle(color: AppTheme.pencil7530, fontSize: 12)),
                 ],
               ),
             ],
@@ -673,27 +543,14 @@ class _ViewerScreenState extends ConsumerState<ViewerScreen> {
         children: [
           // Album Art Disk container
           Container(
-            width: 200,
-            height: 200,
+            width: 160,
+            height: 160,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: AppTheme.spaceMedium,
-              border: Border.all(color: AppTheme.accentPurple, width: 4),
-              boxShadow: [
-                BoxShadow(
-                  color: AppTheme.accentPurple.withOpacity(0.3),
-                  blurRadius: 30,
-                  spreadRadius: 4,
-                ),
-              ],
+              border: Border.all(color: AppTheme.paper7527, width: 2),
             ),
-            child: const Center(
-              child: Icon(Icons.music_note_rounded, size: 80, color: AppTheme.accentTeal),
-            ),
-          ).animate(
-            target: active ? 1.0 : 0.0,
-            onPlay: (controller) => controller.repeat(),
-          ).rotate(duration: 10.seconds),
+            child: const Center(child: Icon(Icons.music_note_rounded, size: 64, color: AppTheme.paper7527)),
+          ),
 
           const SizedBox(height: 48),
 
@@ -705,38 +562,26 @@ class _ViewerScreenState extends ConsumerState<ViewerScreen> {
             overflow: TextOverflow.ellipsis,
           ),
           const SizedBox(height: 8),
-          Text(
-            file.formattedSize,
-            style: const TextStyle(color: AppTheme.textSecondary, fontSize: 13),
-          ),
+          Text(file.formattedSize, style: const TextStyle(color: AppTheme.pencil7530, fontSize: 13)),
 
-          const SizedBox(height: 24),
-
-          // Equalizer Visualizer Spectrum
-          AudioEqualizer(isPlaying: active),
-
-          const SizedBox(height: 24),
+          const SizedBox(height: 32),
 
           // Slider
           SliderTheme(
             data: SliderTheme.of(context).copyWith(
-              activeTrackColor: AppTheme.accentTeal,
-              inactiveTrackColor: Colors.white12,
-              thumbColor: AppTheme.accentCyan,
-              overlayColor: AppTheme.accentCyan.withOpacity(0.2),
+              activeTrackColor: AppTheme.paper7527,
+              inactiveTrackColor: AppTheme.pencil405,
+              thumbColor: AppTheme.paper7527,
+              overlayColor: AppTheme.paper7527.withValues(alpha: 0.2),
               trackHeight: 4,
             ),
             child: Slider(
               min: 0.0,
-              max: _audioDuration.inMilliseconds.toDouble() == 0.0
-                  ? 1.0
-                  : _audioDuration.inMilliseconds.toDouble(),
+              max: _audioDuration.inMilliseconds.toDouble() == 0.0 ? 1.0 : _audioDuration.inMilliseconds.toDouble(),
               value: _audioPosition.inMilliseconds.toDouble().clamp(
-                    0.0,
-                    _audioDuration.inMilliseconds.toDouble() == 0.0
-                        ? 1.0
-                        : _audioDuration.inMilliseconds.toDouble(),
-                  ),
+                0.0,
+                _audioDuration.inMilliseconds.toDouble() == 0.0 ? 1.0 : _audioDuration.inMilliseconds.toDouble(),
+              ),
               onChanged: (value) {
                 _audioPlayer.seek(Duration(milliseconds: value.toInt()));
               },
@@ -749,14 +594,8 @@ class _ViewerScreenState extends ConsumerState<ViewerScreen> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  _formatDuration(_audioPosition),
-                  style: const TextStyle(color: AppTheme.textSecondary, fontSize: 12),
-                ),
-                Text(
-                  _formatDuration(_audioDuration),
-                  style: const TextStyle(color: AppTheme.textSecondary, fontSize: 12),
-                ),
+                Text(_formatDuration(_audioPosition), style: const TextStyle(color: AppTheme.pencil7530, fontSize: 12)),
+                Text(_formatDuration(_audioDuration), style: const TextStyle(color: AppTheme.pencil7530, fontSize: 12)),
               ],
             ),
           ),
@@ -777,16 +616,11 @@ class _ViewerScreenState extends ConsumerState<ViewerScreen> {
               ),
               const SizedBox(width: 24),
               Container(
-                decoration: const BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: AppTheme.accentGradient,
-                ),
+                decoration: const BoxDecoration(shape: BoxShape.circle, color: AppTheme.paper7527),
                 child: IconButton(
                   iconSize: 50,
-                  icon: Icon(
-                    active ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                    color: Colors.white,
-                  ),
+                  tooltip: active ? 'Pause' : 'Play',
+                  icon: Icon(active ? Icons.pause_rounded : Icons.play_arrow_rounded, color: AppTheme.black4C),
                   onPressed: () {
                     if (active) {
                       _audioPlayer.pause();
@@ -819,66 +653,31 @@ class _ViewerScreenState extends ConsumerState<ViewerScreen> {
   }
 }
 
-class AudioEqualizer extends StatelessWidget {
-  final bool isPlaying;
-  const AudioEqualizer({Key? key, required this.isPlaying}) : super(key: key);
+/// Shown when the PDF view cannot draw the decrypted bytes.
+const pdfRenderError = 'Keepcrate could not show the PDF. The file is damaged or is not a PDF. '
+    'Download the file to open it in a different app.';
 
-  @override
-  Widget build(BuildContext context) {
-    final barCount = 18;
-    return SizedBox(
-      height: 48,
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: List.generate(barCount, (index) {
-          // Curated neon gradient colors for the equalizer
-          final color = HSVColor.fromAHSV(
-            1.0, 
-            (200.0 + (index * 8.0)) % 360.0, // Teal to Purple spectrum
-            0.8, 
-            0.95
-          ).toColor();
-
-          final minHeight = 4.0;
-          final maxHeight = 36.0;
-
-          // We'll generate random target animation parameters per bar
-          final randomDuration = (400 + (index * 45) % 300).ms;
-
-          return Container(
-            margin: const EdgeInsets.symmetric(horizontal: 2),
-            width: 4,
-            height: maxHeight,
-            decoration: BoxDecoration(
-              color: color,
-              borderRadius: BorderRadius.circular(2),
-              boxShadow: [
-                BoxShadow(
-                  color: color.withOpacity(0.4),
-                  blurRadius: 4,
-                  spreadRadius: 1,
-                ),
-              ],
-            ),
-          ).animate(
-            target: isPlaying ? 1.0 : 0.0,
-            onPlay: (controller) => controller.repeat(reverse: true),
-          ).custom(
-            begin: minHeight / maxHeight,
-            end: (minHeight + (index * 7) % (maxHeight - minHeight)) / maxHeight,
-            duration: randomDuration,
-            curve: Curves.easeInOut,
-            builder: (context, val, child) {
-              return SizedBox(
-                width: 4,
-                height: maxHeight * val,
-                child: child,
-              );
-            },
-          );
-        }),
-      ),
-    );
-  }
+/// Deletes decrypted PDFs that older versions of the viewer left in the temp
+/// folder as `temp_<id>.pdf` (security review S11). The viewer no longer
+/// writes them. Run once at app start; best effort, never throws.
+Future<int> cleanupLeftoverPdfTemps({Directory? dir}) async {
+  var removed = 0;
+  try {
+    final d = dir ?? await getTemporaryDirectory();
+    if (!await d.exists()) return 0;
+    await for (final e in d.list(followLinks: false)) {
+      final name = e.uri.pathSegments.isEmpty ? '' : e.uri.pathSegments.last;
+      if (e is File && isLeftoverPdfTemp(name)) {
+        try {
+          await e.delete();
+          removed++;
+        } catch (_) {}
+      }
+    }
+  } catch (_) {}
+  return removed;
 }
+
+/// Matches only the names the old viewer wrote.
+@visibleForTesting
+bool isLeftoverPdfTemp(String name) => RegExp(r'^temp_[^/\\]+\.pdf$').hasMatch(name);
