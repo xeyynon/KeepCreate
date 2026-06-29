@@ -1,0 +1,12 @@
+{
+  "name": "keepcrate-manager-bot",
+  "version": "0.1.0",
+  "private": true,
+  "description": "One-tap 'Make my bot' pairing server for Keepcrate (Telegram managed bots). Zero dependencies.",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node src/main.js",
+    "test": "node --test test/"
+  }
+}
