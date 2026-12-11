@@ -8,7 +8,7 @@ Keepcrate is a file drive for Android (and, from the same code, desktop) that ke
   <img src="docs/screenshots/setup-1_welcome.png" width="240" alt="The welcome screen of setup">
 </p>
 
-> **Not affiliated with Telegram.** Keepcrate uses the public Telegram Bot API. Telegram's Bot Developer Terms name "cloud storage sites" as a use that differs from the Bot Platform's purpose, and say that Telegram can remove content at any time. **Keep a second copy of every file that you cannot replace.** Keepcrate has an "Export everything" tool for this.
+**Not affiliated with Telegram.** Keepcrate uses the public Telegram Bot API. Telegram's Bot Developer Terms name "cloud storage sites" as a use that differs from the Bot Platform's purpose, and say that Telegram can remove content at any time. **Keep a second copy of every file that you cannot replace.** Keepcrate has an "Export everything" tool for this.
 
 ---
 
@@ -51,7 +51,7 @@ Setup takes about five minutes. You need the Telegram app and your Telegram acco
    3. BotFather replies with a **bot token**. Copy it.
    4. Return to Keepcrate and tap **Paste the copied token**. Keepcrate checks the token with Telegram and shows "Bot connected: @yourbot".
 
-   > Keep the bot token secret. Anyone with the token controls your bot. Do not paste it into a chat, an email or an issue.
+   **Keep the bot token secret.** Anyone with the token controls your bot. Do not paste it into a chat, an email or an issue.
 3. **Choose where files live.** A **private channel** is recommended: your bot can delete old copies of the file list there at any time.
    1. Tap **Add the bot to a new channel**. Telegram makes a channel with your bot as admin and the right permissions (post, edit, delete and pin messages).
    2. Make the channel **private**, then return to Keepcrate.
@@ -148,7 +148,7 @@ flutter build apk --debug                                # Android debug build
 flutter build apk --release                              # needs your own signing key
 ```
 
-> **Release builds:** `android/app/build.gradle.kts` still signs release builds with the debug key. Add your own signing key before you publish.
+**Release builds:** `android/app/build.gradle.kts` still signs release builds with the debug key. Add your own signing key before you publish.
 
 **Install on a phone over wireless debugging**, without losing the app's data:
 ```bash

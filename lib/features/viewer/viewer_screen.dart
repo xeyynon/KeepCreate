@@ -369,10 +369,9 @@ class _ViewerScreenState extends ConsumerState<ViewerScreen> {
                         ),
                         textAlign: TextAlign.right,
                       ),
-                      const SizedBox(width: 16),
-                      // Separator line
-                      VerticalDivider(width: 1, thickness: 1, color: AppTheme.line(context)),
-                      const SizedBox(width: 16),
+                      // Space, not a rule, between line numbers and text: no
+                      // vertical bars or stripes (playbook UI-14, UI-16).
+                      const SizedBox(width: 24),
                       // Text content column
                       Text(
                         _textContent!,
