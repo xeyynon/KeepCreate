@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // kcrt-decrypt: recover Keepcrate files WITHOUT the app.
-// Written from FORMAT.md alone. Uses only Node's built-in crypto (Node 16+).
+// Follows FORMAT.md. Written by the same author as the app (not an independent
+// reading); uses only Node's built-in crypto (Node 16+).
 //
 // Usage:
 //   node kcrt-decrypt.mjs --out <folder> <file-or-folder> [more...]

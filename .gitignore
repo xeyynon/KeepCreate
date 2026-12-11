@@ -43,3 +43,8 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Private notes and local material (not published)
+/MD/
+/New folder/
+/android/build/
